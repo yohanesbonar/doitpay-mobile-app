@@ -9,6 +9,7 @@ import {
   Alert,
   Linking,
   LogBox,
+  AppState,
 } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -52,8 +53,18 @@ import { CallSecurityGuard } from '@/components/organisms/CallSecurityGuard';
 import { startAppLockWatcher } from '@/utils/AppLock/appLockManager.ts';
 import { useAuthStore } from '@/storage/useAuthStore.ts';
 import { UpdateAppBottomSheet, UpdateAppData } from '@/components/molecules/UpdateAppBottomSheet';
+import {
+  APP_UPDATE_URL_ANDROID_KEY,
+  APP_UPDATE_URL_IOS_KEY,
+  getActiveRemoteConfigUpdateUrl,
+  updateAppApi,
+} from '@/api/updateApp';
+import {
+  refreshRemoteConfigAndNotify,
+  startRemoteConfigRealtimeUpdates,
+  subscribeToRemoteConfigUpdates,
+} from '@/api/remoteConfigRealtime';
 import FloatingDebugButton from '@/components/molecules/FloatingDebugButton';
-import { updateAppApi } from '@/api/updateApp';
 import { PostHogProvider } from 'posthog-react-native';
 import { posthogClient, trackScreenView } from './src/analytics/posthog';
 import DeviceInfo from 'react-native-device-info';
@@ -133,6 +144,38 @@ const App = () => {
     () => !!useAuthStore.getState().accessToken,
   );
   const accessToken = useAuthStore((state) => state.accessToken);
+
+  useEffect(() => startRemoteConfigRealtimeUpdates(), []);
+
+  useEffect(() => {
+    const subscription = AppState.addEventListener('change', (state) => {
+      if (state === 'active') {
+        refreshRemoteConfigAndNotify().catch((error) => {
+          console.error('[Remote Config] Foreground refresh failed:', error);
+        });
+      }
+    });
+
+    return () => subscription.remove();
+  }, []);
+
+  useEffect(
+    () =>
+      subscribeToRemoteConfigUpdates((updatedKeys) => {
+        if (
+          updatedKeys.has(APP_UPDATE_URL_IOS_KEY) ||
+          updatedKeys.has(APP_UPDATE_URL_ANDROID_KEY)
+        ) {
+          const updateUrl = getActiveRemoteConfigUpdateUrl();
+          if (updateUrl) {
+            setUpdateAppData((currentData) =>
+              currentData ? { ...currentData, update_url: updateUrl } : currentData,
+            );
+          }
+        }
+      }),
+    [],
+  );
 
   // PRD Feature B: App Session Re-Authentication (PIN on reopen). The watcher only reports
   // "the app came back after being away too long" - it knows nothing about auth state, so
@@ -320,10 +363,9 @@ const App = () => {
                   onStateChange={onNavigationStateChange}
                 />
                 <AppInitializer />
-                {isPinLocked && 
-                <AppLockScreen 
-                activationId
-                onUnlocked={() => setIsPinLocked(false)} />}
+                {isPinLocked && (
+                  <AppLockScreen activationId onUnlocked={() => setIsPinLocked(false)} />
+                )}
                 <CallSecurityGuard enabled={Boolean(accessToken) && !isPinLocked} />
               </ThemeProvider>
               {!isInternetConnected && (

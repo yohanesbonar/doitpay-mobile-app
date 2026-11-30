@@ -6,6 +6,7 @@ import {
   getValue,
 } from '@react-native-firebase/remote-config';
 import { useIsFocused } from '@react-navigation/native';
+import { subscribeToRemoteConfigUpdates } from '@/api/remoteConfigRealtime';
 
 interface TransferFeatureAvailability {
   transferEnabled: boolean;
@@ -26,6 +27,7 @@ export const useTransferFeatureAvailability = (): TransferFeatureAvailability =>
 
   useEffect(() => {
     let isMounted = true;
+    let unsubscribeFromUpdates: (() => void) | undefined;
 
     if (!isFocused) {
       return () => {
@@ -49,7 +51,7 @@ export const useTransferFeatureAvailability = (): TransferFeatureAvailability =>
           setTransferEnabled(getValue(rc, 'transfer_feature_enabled').asBoolean());
           setReceiveEnabled(getValue(rc, 'receive_feature_enabled').asBoolean());
           setIsLoading(false);
-        }
+        };
 
         await fetchAndActivate(rc);
         if (isMounted) {
@@ -69,6 +71,7 @@ export const useTransferFeatureAvailability = (): TransferFeatureAvailability =>
 
     return () => {
       isMounted = false;
+      unsubscribeFromUpdates?.();
     };
   }, [isFocused]);
 

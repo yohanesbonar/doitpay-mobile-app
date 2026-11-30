@@ -35,6 +35,11 @@ const IconMap = [
     icon: FailedIcon,
     bg: '#FFE2E2',
   },
+  {
+    status: TransactionStatus.REJECTED,
+    icon: FailedIcon,
+    bg: '#FFE2E2',
+  },
 ];
 
 interface HistoryItemProps {
@@ -58,6 +63,8 @@ const HistoryItem: FC<HistoryItemProps> = ({ item, showDate = false }) => {
   };
 
   const formatTitle = (value: string): string => {
+    if (value.toUpperCase() === 'MANUAL_BANK') return 'Transfer Bank';
+
     return value
       .toLowerCase()
       .split('_')

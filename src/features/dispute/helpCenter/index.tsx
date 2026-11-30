@@ -74,6 +74,7 @@ export const DisputeHelpCenterView = ({
 
   useEffect(() => {
     let isMounted = true;
+    let unsubscribeFromUpdates: (() => void) | undefined;
 
     if (!isFocused) {
       return () => {
@@ -116,6 +117,7 @@ export const DisputeHelpCenterView = ({
 
     return () => {
       isMounted = false;
+      unsubscribeFromUpdates?.();
     };
   }, [isFocused]);
 

@@ -101,6 +101,7 @@ export const HelpCenter = ({ navigation }: any) => {
 
   useEffect(() => {
     let isMounted = true;
+    let unsubscribeFromUpdates: (() => void) | undefined;
 
     if (!isFocused) {
       return () => {
@@ -143,6 +144,7 @@ export const HelpCenter = ({ navigation }: any) => {
 
     return () => {
       isMounted = false;
+      unsubscribeFromUpdates?.();
     };
   }, [isFocused]);
 
