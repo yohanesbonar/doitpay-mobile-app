@@ -46,7 +46,7 @@ const normalizeAction = (action?: string): UpdateAction => {
 
 export const getActiveRemoteConfigUpdateUrl = (): string | undefined => {
   const platformKey = Platform.OS === 'ios' ? APP_UPDATE_URL_IOS_KEY : APP_UPDATE_URL_ANDROID_KEY;
-  const platformUrl = remoteConfig().getValue(platformKey).asString().trim();
+  const platformUrl = getValue(getRemoteConfig(), platformKey).asString().trim();
 
   logUpdateDebug('Active remote config URL read', {
     platform: Platform.OS,

@@ -1,4 +1,10 @@
-import remoteConfig from '@react-native-firebase/remote-config';
+import {
+  activate,
+  fetchAndActivate,
+  getAll,
+  getRemoteConfig,
+  onConfigUpdate,
+} from '@react-native-firebase/remote-config';
 
 type RemoteConfigUpdateListener = (updatedKeys: ReadonlySet<string>) => void;
 
@@ -20,15 +26,21 @@ export const refreshRemoteConfigAndNotify = () => {
     return refreshPromise;
   }
 
-  const rc = remoteConfig();
+  const rc = getRemoteConfig();
   refreshPromise = (async () => {
-    await rc.setConfigSettings({
-      fetchTimeMillis: 10_000,
+    rc.settings = {
+      fetchTimeoutMillis: 10_000,
       minimumFetchIntervalMillis: 0,
-    });
+    };
 
-    const didActivate = await rc.fetchAndActivate();
-    const updatedKeys = new Set(Object.keys(rc.getAll()));
+    const previousValues = getAll(rc);
+    const didActivate = await fetchAndActivate(rc);
+    const activeValues = getAll(rc);
+    const updatedKeys = new Set(
+      [...new Set([...Object.keys(previousValues), ...Object.keys(activeValues)])].filter(
+        (key) => previousValues[key]?.asString() !== activeValues[key]?.asString(),
+      ),
+    );
 
     if (__DEV__) {
       console.log('[Remote Config] Foreground refresh completed:', {
@@ -38,7 +50,7 @@ export const refreshRemoteConfigAndNotify = () => {
       });
     }
 
-    if (didActivate) {
+    if (didActivate && updatedKeys.size > 0) {
       listeners.forEach((listener) => {
         try {
           listener(updatedKeys);
@@ -61,17 +73,17 @@ export const startRemoteConfigRealtimeUpdates = () => {
     return stopListening;
   }
 
-  const rc = remoteConfig();
+  const rc = getRemoteConfig();
   let isListening = true;
   let updateQueue = Promise.resolve();
 
-  const unsubscribe = rc.onConfigUpdate({
+  const unsubscribe = onConfigUpdate(rc, {
     next: (configUpdate) => {
       const updatedKeys = configUpdate.getUpdatedKeys();
 
       updateQueue = updateQueue
         .then(async () => {
-          await rc.activate();
+          await activate(rc);
 
           if (__DEV__) {
             console.log('[Remote Config] Realtime update activated:', [...updatedKeys]);

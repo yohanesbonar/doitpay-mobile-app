@@ -307,7 +307,7 @@ export const usePaymentMethodAvailability = (
 
         console.error('[Remote Config] Failed to load payment method settings:', {
           error,
-          lastFetchStatus: remoteConfig().lastFetchStatus,
+          lastFetchStatus: getRemoteConfig().lastFetchStatus,
         });
         // Keep the active cached values when a fresh fetch fails.
         setIsLoading(false);

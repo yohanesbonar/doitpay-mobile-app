@@ -1,5 +1,10 @@
 import { useEffect, useState } from 'react';
-import remoteConfig from '@react-native-firebase/remote-config';
+import {
+  activate,
+  fetchAndActivate,
+  getRemoteConfig,
+  getValue,
+} from '@react-native-firebase/remote-config';
 import { useIsFocused } from '@react-navigation/native';
 import { subscribeToRemoteConfigUpdates } from '@/api/remoteConfigRealtime';
 
@@ -104,17 +109,17 @@ export const useReceiveAmountLimits = (): ReceiveAmountLimits => {
 
     const loadConfig = async () => {
       try {
-        const rc = remoteConfig();
-        await rc.setConfigSettings({
-          fetchTimeMillis: 10_000,
+        const rc = getRemoteConfig();
+        rc.settings = {
+          fetchTimeoutMillis: 10_000,
           minimumFetchIntervalMillis: 0,
-        });
-        await rc.setDefaults(DEFAULTS);
+        };
+        rc.defaultConfig = DEFAULTS;
 
         const applyConfig = (source: 'active' | 'fetched' | 'realtime') => {
           if (!isMounted) return;
 
-          const configValue = rc.getValue(REMOTE_CONFIG_KEY);
+          const configValue = getValue(rc, REMOTE_CONFIG_KEY);
           const rawValue = configValue.asString();
           const parsedLimits = parseReceiveAmountLimits(rawValue);
           console.log(
@@ -136,9 +141,9 @@ export const useReceiveAmountLimits = (): ReceiveAmountLimits => {
           return;
         }
 
-        await rc.activate();
+        await activate(rc);
         applyConfig('active');
-        await rc.fetchAndActivate();
+        await fetchAndActivate(rc);
         applyConfig('fetched');
       } catch (error) {
         console.error('[Remote Config] Failed to load receive amount limits.', error);
