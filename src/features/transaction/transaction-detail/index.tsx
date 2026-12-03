@@ -10,7 +10,15 @@ import {
   Image,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { CheckCircle2, Clock, XCircle, TriangleAlert, FlagIcon, Share2 } from 'lucide-react-native';
+import {
+  CheckCircle2,
+  Clock,
+  XCircle,
+  TriangleAlert,
+  FlagIcon,
+  Share2,
+  Undo2,
+} from 'lucide-react-native';
 import HeaderToolbar from '@/components/molecules/HeaderToolbar';
 import { FeeInfoButton } from '@/components/molecules/FeeInfoButton';
 import { styles, receiptStyles } from './styles';
@@ -62,6 +70,11 @@ const STATUS_CONFIG: Record<
     label: 'Transaksi Ditolak',
     color: '#EF4444',
     Icon: XCircle,
+  },
+  [TransactionStatus.REFUNDED]: {
+    label: 'Dana Dikembalikan',
+    color: '#3B82F6',
+    Icon: Undo2,
   },
 };
 
@@ -148,6 +161,9 @@ export const TransactionDetail = ({
   );
 
   const resolvedStatus = deriveStatus(type, receipt?.status ?? status);
+  const isRefunded = resolvedStatus === TransactionStatus.REFUNDED;
+  const displayAmount = isRefunded ? receipt?.refundAmount : (receipt?.amount ?? 0);
+  const formattedDisplayAmount = displayAmount == null ? '-' : formatNumber(displayAmount);
   const {
     label: statusLabel,
     color: statusColor,
@@ -160,6 +176,7 @@ export const TransactionDetail = ({
     (receipt?.uniqueCode != null ||
       (!receipt?.paymentMethod?.trim() &&
         Boolean(receipt?.beneficiaryBankName && receipt?.beneficiaryAccountNumber)));
+  const shouldShowAmount = isRefunded || !isManualBankTransfer;
   const isQris = receipt?.paymentMethod?.toUpperCase() === 'QRIS';
   const paymentMethodLabel = isManualBankTransfer
     ? `Transfer Bank - ${receipt?.beneficiaryBankName || '-'}`
@@ -195,7 +212,7 @@ export const TransactionDetail = ({
       await Share.open({
         url: normalizeUri(uri),
         title: 'Bagikan Bukti',
-        message: `Bukti Transaksi sebesar Rp ${formatNumber((receipt?.amount ?? 0).toString())}`,
+        message: `Bukti Transaksi sebesar Rp ${formattedDisplayAmount}`,
       });
     } catch (error) {
       console.log('Share error:', error);
@@ -205,13 +222,11 @@ export const TransactionDetail = ({
   const renderReceiptContent = () => (
     <>
       <View style={[styles.statusCard, { backgroundColor: statusColor }]}>
-        <View style={styles.statusIcon}>
-          <StatusIcon size={65} color="#FFFFFF" />
+        <View style={[styles.statusIcon, isRefunded && styles.refundedStatusIcon]}>
+          <StatusIcon size={isRefunded ? 38 : 65} color="#FFFFFF" />
         </View>
         <Text style={styles.statusTitle}>{statusLabel}</Text>
-        <Text style={styles.statusAmount}>
-          Rp {formatNumber((receipt?.amount ?? 0).toString())}
-        </Text>
+        <Text style={styles.statusAmount}>Rp {formattedDisplayAmount}</Text>
         <View style={styles.curveCutout} />
       </View>
 
@@ -233,7 +248,7 @@ export const TransactionDetail = ({
         </View>
       </View>
 
-      <View style={styles.detailsCard}>
+      <View style={[styles.detailsCard, isRefunded && styles.refundedDetailsCard]}>
         <Text style={styles.sectionTitle}>Detail Transaksi</Text>
         <View style={styles.detailRow}>
           <Text style={styles.detailLabel}>ID Transaksi</Text>
@@ -249,7 +264,7 @@ export const TransactionDetail = ({
           <Text style={styles.detailLabel}>Metode Pembayaran</Text>
           <Text style={styles.detailValue}>{paymentMethodLabel}</Text>
         </View>
-        {!isManualBankTransfer && (
+        {shouldShowAmount && (
           <View style={styles.detailRow}>
             <Text style={styles.detailLabel}>Jumlah</Text>
             <Text style={styles.detailValue}>
@@ -283,6 +298,17 @@ export const TransactionDetail = ({
           </Text>
         </View>
       </View>
+      {isRefunded && (
+        <View style={styles.refundSuccessCard}>
+          <View style={styles.refundSuccessHeader}>
+            <CheckCircle2 size={20} color="#16A34A" />
+            <Text style={styles.refundSuccessTitle}>Refund berhasil</Text>
+          </View>
+          <Text style={styles.refundSuccessMessage}>
+            Dana Rp {formattedDisplayAmount} sudah dikembalikan ke saldo kamu.
+          </Text>
+        </View>
+      )}
     </>
   );
 
@@ -297,9 +323,7 @@ export const TransactionDetail = ({
         <Text style={receiptStyles.nominalLabel}>Nominal</Text>
         <View style={receiptStyles.nominalRow}>
           <Text style={receiptStyles.nominalCurrency}>Rp</Text>
-          <Text style={receiptStyles.nominalAmount}>
-            {formatNumber((receipt?.amount ?? 0).toString())}
-          </Text>
+          <Text style={receiptStyles.nominalAmount}>{formattedDisplayAmount}</Text>
         </View>
       </View>
 
@@ -371,7 +395,7 @@ export const TransactionDetail = ({
           <Text style={receiptStyles.receiptDetailLabel}>Metode Pembayaran</Text>
           <Text style={receiptStyles.receiptDetailValue}>{paymentMethodLabel}</Text>
         </View>
-        {!isManualBankTransfer && (
+        {shouldShowAmount && (
           <View style={receiptStyles.receiptDetailRow}>
             <Text style={receiptStyles.receiptDetailLabel}>Jumlah</Text>
             <Text style={receiptStyles.receiptDetailValue}>

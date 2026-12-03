@@ -29,6 +29,7 @@ export enum TransactionStatus {
   CANCELED = 'CANCELED',
   FAILED = 'FAILED',
   REJECTED = 'REJECTED',
+  REFUNDED = 'REFUNDED',
 }
 
 export interface GetTransactionsQueries {

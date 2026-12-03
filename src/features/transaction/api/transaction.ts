@@ -18,6 +18,7 @@ export interface TransactionReceiptData {
   senderName?: string;
   percentageFee?: number;
   status?: TransactionStatus;
+  refundAmount?: number;
 }
 
 export interface TransactionReceiptResponse {
