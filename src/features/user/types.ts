@@ -2,7 +2,7 @@ import { KycStatus } from '../onboarding/kyc/types';
 
 export type User = {
   createdAt: string;
-  email: string;
+  email?: string | null;
   fullName: string;
   hasBankAccount: boolean;
   id: string;

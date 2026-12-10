@@ -297,14 +297,16 @@ export const createStyles = (colors: any) => {
       marginRight: 5,
     },
     inputText: {
+      height: 56,
       borderWidth: 1,
       borderColor: '#dedede',
       paddingHorizontal: 16,
-      paddingVertical: 12,
+      paddingVertical: 0,
       borderRadius: 12,
       fontSize: 16,
       color: '#000',
-      backgroundColor: '#F9F9F9',
+      backgroundColor: '#FFFFFF',
+      textAlignVertical: 'center',
     },
     occupationDropdown: {
       height: 56,
@@ -351,6 +353,13 @@ export const createStyles = (colors: any) => {
       fontSize: 12,
       color: '#2D6CE5',
       fontFamily: 'Switzer-Semibold',
+    },
+    emailHint: {
+      marginTop: 12,
+      fontSize: 14,
+      lineHeight: 18,
+      color: '#666',
+      fontFamily: 'Switzer-Regular',
     },
   });
 };

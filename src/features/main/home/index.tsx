@@ -11,6 +11,7 @@ import { RecentActivityItem } from './components/RecentActivityItem.tsx';
 import { RecentRecipient } from './components/RecentRecipient.tsx';
 import { SearchBar } from './components/SearchBar.tsx';
 import { UnprotectedAccount } from './components/UnprotectedAccount.tsx';
+import { EmailVerificationCard } from './components/EmailVerificationCard.tsx';
 import { DeletionInProgressBanner } from './components/DeletionInProgressBanner.tsx';
 import {
   RecentActivitySkeleton,
@@ -18,8 +19,6 @@ import {
   TransferLimitSkeleton,
 } from './components/HomeSkeletons.tsx';
 import { NotificationIconWithBadge } from '@/components/molecules/NotificationIconWithBadge';
-import { BottomSheetModal } from '@gorhom/bottom-sheet';
-import { EmailBottomsheet } from '@/components/molecules/EmailBottomsheet';
 import { storage, StorageKey } from '../../../storage/index.ts';
 import { CompleteAccountPopup } from '@/components/molecules/CompleteAccountPopup';
 import { useAuthStore } from '@/storage/useAuthStore.ts';
@@ -30,12 +29,15 @@ import { KycUnverifiedBanner } from '@/features/kyc/components/KycUnverifiedBann
 import LogoDoitpay from '@/assets/icons/ic-logo.svg';
 import EmptyHomeIcon from '@/assets/icons/ic-empty-home.svg';
 import { trackPostHogEvent } from '@/analytics/posthog';
+import { useKycGateStore } from '@/storage/useKycGateStore';
 
 interface HomeViewProps {
   goToSearchAccount: () => void;
   onPressBack: () => void;
   goToBankAccounts: () => void;
   goToNotification: () => void;
+  onAddEmail: (mode: 'add' | 'verify') => void;
+  isPinLocked: boolean;
   goToTransactionDetail: (params: {
     id: string;
     referenceId?: string;
@@ -50,19 +52,20 @@ export const HomeView = (props: HomeViewProps) => {
   const styles = createStyles(colors);
   const { t } = useTranslation();
 
-  const [isSheetMounted, setIsSheetMounted] = useState(false);
-  const emailSheetRef = useRef<BottomSheetModal>(null);
   const [isAccountSheetMounted, setIsAccountSheetMounted] = useState(false);
   const [isPullRefreshing, setIsPullRefreshing] = useState(false);
   const { isNewUser, setIsNewUser } = useAuthStore();
+  const emailGateStatus = useKycGateStore((state) => state.emailGateStatus);
+  const openEmailGate = useKycGateStore((state) => state.openEmailGate);
+  const hasAutoOpenedMissingEmailGate = useRef(false);
 
   const { data: homeAggregate, isLoading, refetch } = useGetHomeAggregateQuery();
   const { data: profile, refetch: refetchProfile } = useGetProfileMeQuery();
   const isHomeFocused = useIsFocused();
 
   const refreshHomeData = useCallback(() => {
-    void refetch();
-  }, [refetch]);
+    void Promise.all([refetch(), refetchProfile()]);
+  }, [refetch, refetchProfile]);
 
   const handlePullRefresh = useCallback(async () => {
     setIsPullRefreshing(true);
@@ -94,8 +97,25 @@ export const HomeView = (props: HomeViewProps) => {
   const recentTransactions = homeData?.recentTransactions ?? [];
   const recentBeneficiaries = homeData?.recentBeneficiaries ?? [];
   const transferQuota = homeData?.transferQuota;
+  const emailFlowMode = profile?.data?.email?.trim() ? 'verify' : 'add';
   const hasKycPending = homeData?.pendingActions.some((a) => a.code === 'KYC_INCOMPLETE') ?? false;
   const hasTrackedHomeViewRef = useRef(false);
+
+  useEffect(() => {
+    if (
+      hasAutoOpenedMissingEmailGate.current ||
+      props.isPinLocked ||
+      !isHomeFocused ||
+      !profile?.data
+    ) {
+      return;
+    }
+
+    if (!profile.data.email?.trim() && profile.data.isEmailVerified === false) {
+      hasAutoOpenedMissingEmailGate.current = true;
+      if (emailGateStatus !== 'missing') openEmailGate('missing', 'home');
+    }
+  }, [emailGateStatus, isHomeFocused, openEmailGate, profile?.data, props.isPinLocked]);
 
   useEffect(() => {
     if (hasTrackedHomeViewRef.current) return;
@@ -105,13 +125,6 @@ export const HomeView = (props: HomeViewProps) => {
     });
     hasTrackedHomeViewRef.current = true;
   }, [hasKycPending]);
-
-  const handleOpenEmailSheet = useCallback(() => {
-    setIsSheetMounted(true);
-    requestAnimationFrame(() => {
-      emailSheetRef.current?.present();
-    });
-  }, []);
 
   useEffect(() => {
     if (isNewUser) {
@@ -151,7 +164,11 @@ export const HomeView = (props: HomeViewProps) => {
           <LogoDoitpay />
           <NotificationIconWithBadge onPress={props.goToNotification} />
         </View>
-        <KycUnverifiedBanner kycStatus={profile?.data?.kycStatus} style={{ marginBottom: 12 }} />
+        <KycUnverifiedBanner
+          kycStatus={profile?.data?.kycStatus}
+          isEmailVerified={profile?.data?.isEmailVerified}
+          style={{ marginBottom: 12 }}
+        />
 
         <ScrollView
           style={{ flex: 1 }}
@@ -177,6 +194,7 @@ export const HomeView = (props: HomeViewProps) => {
               />
             )}
           </View>
+
           <View style={styles.mainWrapper}>
             {recentBeneficiaries.length > 0 || recentTransactions.length > 0 ? (
               <View style={{ flex: 1 }}>
@@ -271,9 +289,6 @@ export const HomeView = (props: HomeViewProps) => {
           </View>
         </ScrollView>
       </View>
-      {isSheetMounted && (
-        <EmailBottomsheet ref={emailSheetRef} onDismiss={() => setIsSheetMounted(false)} />
-      )}
       {isAccountSheetMounted && (
         <CompleteAccountPopup
           isVisible={false}

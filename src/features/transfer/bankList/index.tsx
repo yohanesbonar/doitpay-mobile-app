@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { View, Text, FlatList, TouchableOpacity, TextInput, Image } from 'react-native';
 import { createStyles } from './styles.ts';
 import { useTranslation } from 'react-i18next';
@@ -56,6 +56,7 @@ export const BankListView = ({
   const [activeTab, setActiveTab] = useState<'send' | 'receive'>('send');
   const [allBanks, setAllBanks] = useState<any[]>([]);
   const [popularBanks, setPopularBanks] = useState<any[]>([]);
+  const hasAutoOpenedReceiveRef = useRef(false);
   const {
     transferEnabled,
     receiveEnabled,
@@ -69,6 +70,7 @@ export const BankListView = ({
   // null until /v1/me answers; the account popup is only shown on a definite `false`.
   const [hasBankAccount, setHasBankAccount] = useState<boolean | null>(null);
   const runWithKycGate = useKycGate('kirim');
+  const runWithReceiveEmailGate = useKycGate('terima', { requireKyc: false });
 
   const { mutate: getProfile, isPending: isLoadingProfile } = useGetProfile();
 
@@ -110,8 +112,9 @@ export const BankListView = ({
       }
 
       if (!transferEnabled) {
-        if (receiveEnabled) {
-          goToRequestPayment();
+        if (receiveEnabled && !hasAutoOpenedReceiveRef.current) {
+          hasAutoOpenedReceiveRef.current = true;
+          runWithReceiveEmailGate(() => goToRequestPayment());
         }
 
         return;
@@ -140,6 +143,7 @@ export const BankListView = ({
       goToRequestPayment,
       isFeatureLoading,
       receiveEnabled,
+      runWithReceiveEmailGate,
       transferEnabled,
     ]),
   );
@@ -174,7 +178,6 @@ export const BankListView = ({
     action();
   };
 
-  // Transfer: KYC first, then bank account. Receiving money does not need KYC.
   const handleSelectBank = (bank: any) => {
     if (fromProfile) {
       onSelectBank(bank, activeTab);
@@ -184,12 +187,14 @@ export const BankListView = ({
   };
 
   const onPressReceive = () => {
-    requireBankAccount(() => {
-      setActiveTab('receive');
-      setTimeout(() => {
-        goToRequestPayment();
-      }, 300);
-    });
+    setActiveTab('receive');
+    runWithReceiveEmailGate(() =>
+      requireBankAccount(() => {
+        setTimeout(() => {
+          goToRequestPayment();
+        }, 300);
+      }),
+    );
   };
 
   return (
@@ -213,7 +218,7 @@ export const BankListView = ({
                   {showTransferTab && showReceiveTab && (
                     <TouchableOpacity
                       style={[styles.tabButton, activeTab === 'send' && styles.activeTab]}
-                      onPress={() => setActiveTab('send')}>
+                      onPress={() => runWithKycGate(() => setActiveTab('send'))}>
                       <ArrowUpRight size={18} color={activeTab === 'send' ? '#FFF' : '#000'} />
                       <Text style={[styles.tabText, activeTab === 'send' && styles.activeTabText]}>
                         Kirim

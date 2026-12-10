@@ -3,16 +3,23 @@ import { StyleProp, StyleSheet, Text, TouchableOpacity, View, ViewStyle } from '
 import { useNavigation } from '@react-navigation/native';
 import { CircleAlert } from 'lucide-react-native';
 import { KycStatus } from '@/features/onboarding/kyc/types';
+import { useKycGate } from '@/hooks/useKycGate';
 
 interface KycUnverifiedBannerProps {
   kycStatus?: KycStatus;
+  isEmailVerified?: boolean;
   style?: StyleProp<ViewStyle>;
 }
 
 // Top-of-screen nudge for users who have not submitted KYC yet. Pending / rejected / verified
 // users have their own surfaces (badge, result screen), so it renders nothing for them.
-export const KycUnverifiedBanner = ({ kycStatus, style }: KycUnverifiedBannerProps) => {
+export const KycUnverifiedBanner = ({
+  kycStatus,
+  isEmailVerified,
+  style,
+}: KycUnverifiedBannerProps) => {
   const navigation = useNavigation<any>();
+  const runWithKycGate = useKycGate('home', { requireEmailVerification: true });
 
   if (kycStatus !== KycStatus.UNVERIFIED) return null;
 
@@ -26,14 +33,14 @@ export const KycUnverifiedBanner = ({ kycStatus, style }: KycUnverifiedBannerPro
           Akun belum terverifikasi.
         </Text>
         <Text style={styles.subtitle} numberOfLines={1}>
-          Verifikasi KYC sekarang
+          {isEmailVerified ? 'Verifikasi KYC sekarang' : 'Verifikasi Akunmu sekarang'}
         </Text>
       </View>
       <TouchableOpacity
         style={styles.button}
-        onPress={() => navigation.navigate('KycIntro')}
+        onPress={() => runWithKycGate(() => navigation.navigate('KycIntro'))}
         activeOpacity={0.85}>
-        <Text style={styles.buttonText}>Verifikasi KYC</Text>
+        <Text style={styles.buttonText}>{isEmailVerified ? 'Verifikasi KYC' : 'Verifikasi'}</Text>
       </TouchableOpacity>
     </View>
   );

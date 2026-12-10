@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   View,
@@ -58,6 +58,7 @@ export interface PhoneNumberFormValues {
 export interface PersonalDataFormValues {
   fullName: string;
   occupationId: string;
+  email: string;
 }
 
 export const AuthEntry = () => {
@@ -89,7 +90,11 @@ export const AuthEntry = () => {
   const inputRef = useRef<TextInput>(null);
   const PIN_LENGTH = 6;
   const [isNextButtonEnabled, setIsNextButtonEnabled] = useState(false);
-  const [personalDataInput, setPersonalDataInput] = useState({ fullName: '', occupationId: '' });
+  const [personalDataInput, setPersonalDataInput] = useState({
+    fullName: '',
+    occupationId: '',
+    email: '',
+  });
   const [isBiometricLoginPending, setIsBiometricLoginPending] = useState(false);
   const [biometryType, setBiometryType] = useState<BIOMETRY_TYPE | null>(null);
   const biometricLoginEnabled =
@@ -274,10 +279,25 @@ export const AuthEntry = () => {
     phoneNumber: Yup.string().min(9, 'Nomor terlalu pendek').required('Wajib diisi'),
   });
 
-  const FullNameSchema = Yup.object().shape({
-    fullName: Yup.string().min(3, 'Nama terlalu pendek').required('Wajib diisi'),
-    occupationId: Yup.string().required('Wajib diisi'),
-  });
+  const FullNameSchema = useMemo(
+    () =>
+      Yup.object().shape({
+        fullName: Yup.string().min(3, 'Nama terlalu pendek').required('Wajib diisi'),
+        occupationId: Yup.string().required('Wajib diisi'),
+        email: Yup.string()
+          .trim()
+          .email(t('authEntry.emailInvalid'))
+          .test('email-domain-dot', t('authEntry.emailInvalid'), (value) => {
+            if (!value) return true;
+            const domain = value.slice(value.lastIndexOf('@') + 1);
+            return Boolean(
+              domain && domain.includes('.') && domain.split('.').every((part) => part.length > 0),
+            );
+          })
+          .required(t('authEntry.emailRequired')),
+      }),
+    [t],
+  );
 
   useEffect(() => {
     if (formikRef?.current) {
@@ -352,7 +372,7 @@ export const AuthEntry = () => {
         return (
           <Formik<PersonalDataFormValues>
             innerRef={personalDataFormikRef}
-            initialValues={{ fullName: '', occupationId: '' }}
+            initialValues={{ fullName: '', occupationId: '', email: '' }}
             validationSchema={FullNameSchema}
             onSubmit={(values) => console.log('Form Data:', values)}>
             <InputFullName styles={styles} onPersonalDataChange={setPersonalDataInput} />
@@ -555,11 +575,7 @@ export const AuthEntry = () => {
         setIsNextButtonEnabled(false);
       }
     } else if (currentStep == 5) {
-      const isValid = personalDataFormikRef.current?.isValid;
-      const isFullNameFilled = personalDataInput.fullName.trim().length > 0;
-      const isOccupationFilled = personalDataInput.occupationId.trim().length > 0;
-
-      if (!isValid || !isFullNameFilled || !isOccupationFilled) {
+      if (!FullNameSchema.isValidSync(personalDataInput)) {
         setIsNextButtonEnabled(false);
       } else {
         setIsNextButtonEnabled(true);
@@ -568,10 +584,8 @@ export const AuthEntry = () => {
   }, [
     formikRef.current?.isValid,
     formikRef.current?.dirty,
-    personalDataFormikRef.current?.isValid,
-    personalDataFormikRef.current?.dirty,
-    personalDataInput.fullName,
-    personalDataInput.occupationId,
+    personalDataInput,
+    FullNameSchema,
     currentStep,
     valueOTP,
   ]);
@@ -655,6 +669,7 @@ export const AuthEntry = () => {
     if (currentStep === 5) {
       const fullName = personalDataFormikRef.current?.values?.fullName ?? '';
       const occupationId = Number(personalDataFormikRef.current?.values?.occupationId ?? 0);
+      const email = personalDataFormikRef.current?.values?.email?.trim() ?? '';
       const { phoneNumber, countryCode } = phoneNumbData;
       const formattedPhone = (countryCode + phoneNumber).replace('+', '');
 
@@ -667,6 +682,7 @@ export const AuthEntry = () => {
           pin,
           fullName,
           occupationId,
+          email,
           continueAsNew: true,
           verifyToken: verificationToken,
         },
@@ -678,8 +694,8 @@ export const AuthEntry = () => {
               name: fullName.trim(),
             });
             Keyboard.dismiss();
-            // With an access token the auth stack is swapped out and RootNavigator redirects to KYC
-            // (see pendingKycRedirect). Without one, the user waits for admin approval.
+            // With an access token RootNavigator finishes the auth transition at Home. Without one,
+            // the user waits for admin approval.
             if (!res?.data?.accessToken) {
               (navigation as any).navigate('KycPendingStatus');
             }

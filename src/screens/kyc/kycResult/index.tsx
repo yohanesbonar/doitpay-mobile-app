@@ -82,7 +82,13 @@ const KycResultScreen = () => {
       onClose={close}
       onContinueHome={goHome}
       onRetry={() =>
-        navigation.reset({ index: 1, routes: [{ name: 'MainTabs' }, { name: 'CaptureKtp' }] })
+        navigation.reset({
+          index: 1,
+          routes: [
+            { name: 'MainTabs' },
+            { name: 'KycIntro', params: { startKycImmediately: true } },
+          ],
+        })
       }
       onContactSupport={() => navigation.navigate('HelpCenter')}
       onCooldownEnd={refetch}

@@ -316,14 +316,14 @@ const App = () => {
               <ThemeProvider>
                 <RootNavigator
                   navigationRef={navigationRef}
+                  isPinLocked={isPinLocked}
                   onReady={onNavigationReady}
                   onStateChange={onNavigationStateChange}
                 />
                 <AppInitializer />
-                {isPinLocked && 
-                <AppLockScreen 
-                activationId
-                onUnlocked={() => setIsPinLocked(false)} />}
+                {isPinLocked && (
+                  <AppLockScreen activationId onUnlocked={() => setIsPinLocked(false)} />
+                )}
                 <CallSecurityGuard enabled={Boolean(accessToken) && !isPinLocked} />
               </ThemeProvider>
               {!isInternetConnected && (

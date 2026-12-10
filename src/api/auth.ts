@@ -17,10 +17,37 @@ export interface RegisterPinSetupPayload {
   pin: string;
   fullName: string;
   occupationId: number;
+  email: string;
   continueAsNew: boolean;
   verifyToken: string;
   fcmToken?: string;
 }
+
+export interface EmailOtpRequestPayload {
+  email: string;
+}
+
+export type EmailOtpRequestResponse = {
+  status: string;
+  message: string;
+  data: {
+    retryAfterSeconds: number;
+  };
+};
+
+export interface EmailOtpVerifyPayload {
+  email: string;
+  otpCode: string;
+}
+
+export type EmailOtpVerifyResponse = {
+  status: string;
+  message: string;
+  data: {
+    email: string;
+    isEmailVerified: boolean;
+  };
+};
 
 export type RegisterOtpResponse = {
   status: string;
@@ -289,6 +316,20 @@ export const authApi = {
       {
         headers: { Authorization: `bearer ${verifyToken}` },
       },
+    );
+    return data;
+  },
+  requestEmailOtp: async (payload: EmailOtpRequestPayload): Promise<EmailOtpRequestResponse> => {
+    const { data } = await apiClient.post<EmailOtpRequestResponse>(
+      '/v1/onboarding/email/otp/request',
+      payload,
+    );
+    return data;
+  },
+  verifyEmailOtp: async (payload: EmailOtpVerifyPayload): Promise<EmailOtpVerifyResponse> => {
+    const { data } = await apiClient.post<EmailOtpVerifyResponse>(
+      '/v1/onboarding/email/otp/verify',
+      payload,
     );
     return data;
   },

@@ -99,7 +99,7 @@ export const useRegisterVerifyOtp = () => {
 export const useRegisterPinSetup = () => {
   const setToken = useAuthStore((state) => state.setToken);
   const setExpiresAt = useAuthStore((state) => state.setExpiresAt);
-  const setPendingKycRedirect = useAuthStore((state) => state.setPendingKycRedirect);
+  const setPendingHomeRedirect = useAuthStore((state) => state.setPendingHomeRedirect);
   const { mutate: updateDeviceToken } = useUpdateDeviceToken();
 
   const requestFcmToken = async () => {
@@ -151,9 +151,9 @@ export const useRegisterPinSetup = () => {
       const session = data?.data;
 
       if (session?.accessToken) {
-        // BE only returns a token when the user may proceed to KYC right away (config on BE side).
+        // BE only returns a token when the user may proceed without admin approval.
         // Flag it before setToken so RootNavigator sees it on the same render that swaps stacks.
-        setPendingKycRedirect(true);
+        setPendingHomeRedirect(true);
         setToken(session.accessToken, true);
       }
       if (session?.refreshToken) {

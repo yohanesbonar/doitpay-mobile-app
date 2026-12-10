@@ -12,7 +12,11 @@ import { TransactionHistoryScreen } from '@/screens/main/transaction-history/tra
 
 const Tab = createMaterialTopTabNavigator();
 
-export default function MainTabNavigator() {
+interface MainTabNavigatorProps {
+  isPinLocked: boolean;
+}
+
+export default function MainTabNavigator({ isPinLocked }: MainTabNavigatorProps) {
   const { t } = useTranslation();
   useGetProfileMeQuery();
   useGetLimitMeQuery();
@@ -26,7 +30,9 @@ export default function MainTabNavigator() {
         lazy: true,
         lazyPreloadDistance: 1,
       }}>
-      <Tab.Screen name={t(`mainTabNav.homepage`)} component={HomeScreen} />
+      <Tab.Screen name={t(`mainTabNav.homepage`)}>
+        {() => <HomeScreen isPinLocked={isPinLocked} />}
+      </Tab.Screen>
       <Tab.Screen name={t(`mainTabNav.history`)} component={TransactionHistoryScreen} />
       <Tab.Screen name={t(`mainTabNav.beneficiary`)} component={BeneficiaryScreen} />
       <Tab.Screen name={t(`mainTabNav.profile`)} component={Profile} />

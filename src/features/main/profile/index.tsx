@@ -18,6 +18,7 @@ import { KycStatus } from '@/features/onboarding/kyc/types';
 import { KycUnverifiedBanner } from '@/features/kyc/components/KycUnverifiedBanner';
 import DeviceInfo from 'react-native-device-info';
 import { LogoutConfirmationModal } from './components/LogoutConfirmationModal';
+import { useKycGate } from '@/hooks/useKycGate';
 
 export const Profile = () => {
   const appVersion = DeviceInfo.getVersion();
@@ -25,6 +26,7 @@ export const Profile = () => {
   const { colors } = useTheme();
   const styles = createStyles(colors);
   const navigation = useNavigation<any>();
+  const runWithKycGate = useKycGate('profile');
 
   const [isModalVisible, setIsModalVisible] = useState(false);
   const [isPullRefreshing, setIsPullRefreshing] = useState(false);
@@ -44,7 +46,7 @@ export const Profile = () => {
       return;
     }
     // ProfileCard disables the badge when verified, so anything left is unverified.
-    navigation.navigate('KycIntro');
+    runWithKycGate(() => navigation.navigate('KycIntro'));
   };
 
   const isLoading = loadingProfile || loadingLimit;
@@ -72,7 +74,11 @@ export const Profile = () => {
         <NotificationIconWithBadge onPress={() => navigation.navigate('Notification')} />
       </View>
       {/* Pulled up over the header's marginBottom so it sits right under the header divider. */}
-      <KycUnverifiedBanner kycStatus={kycStatus} style={{ marginTop: -14, marginBottom: 14 }} />
+      <KycUnverifiedBanner
+        kycStatus={kycStatus}
+        isEmailVerified={profileData?.data?.isEmailVerified}
+        style={{ marginTop: -14, marginBottom: 14 }}
+      />
       <ScrollView
         style={styles.container}
         showsVerticalScrollIndicator={false}
@@ -82,10 +88,7 @@ export const Profile = () => {
         {isLoading || !profileData ? (
           <ProfileCardSkeleton />
         ) : (
-          <ProfileCard
-            {...profileData.data}
-            onPressKycBadge={onPressKycBadge}
-          />
+          <ProfileCard {...profileData.data} onPressKycBadge={onPressKycBadge} />
         )}
         {isLoading || !profileData || !limitData ? (
           <KycCardSkeleton />

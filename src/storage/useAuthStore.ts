@@ -5,22 +5,21 @@ interface AuthState {
   accessToken: string | null;
   isNewUser: boolean;
   pendingForgotPinRedirect: boolean;
-  // Set when register pin-setup returns an access token: the user continues straight into KYC
-  // instead of waiting for admin approval. Consumed by RootNavigator once the authed stack mounts.
-  pendingKycRedirect: boolean;
+  // Set when register pin-setup returns an access token so RootNavigator lands on MainTabs.
+  pendingHomeRedirect: boolean;
   setToken: (token: string | null, isNew?: boolean) => void;
   setExpiresAt: (expiresAt: string) => void;
   setIsNewUser: (val: boolean) => void;
   logout: (options?: { redirectToForgotPin?: boolean }) => void;
   clearPendingForgotPinRedirect: () => void;
-  setPendingKycRedirect: (val: boolean) => void;
+  setPendingHomeRedirect: (val: boolean) => void;
 }
 
 export const useAuthStore = create<AuthState>((set) => ({
   accessToken: storage.getString(StorageKey.ACCESS_TOKEN) || null,
   isNewUser: false,
   pendingForgotPinRedirect: false,
-  pendingKycRedirect: false,
+  pendingHomeRedirect: false,
 
   setToken: (token, isNew = false) => {
     if (token) {
@@ -45,10 +44,10 @@ export const useAuthStore = create<AuthState>((set) => ({
     set({
       accessToken: null,
       pendingForgotPinRedirect: !!options?.redirectToForgotPin,
-      pendingKycRedirect: false,
+      pendingHomeRedirect: false,
     });
   },
   clearPendingForgotPinRedirect: () => set({ pendingForgotPinRedirect: false }),
-  setPendingKycRedirect: (val) => set({ pendingKycRedirect: val }),
+  setPendingHomeRedirect: (val) => set({ pendingHomeRedirect: val }),
   setIsNewUser: (val) => set({ isNewUser: val }),
 }));

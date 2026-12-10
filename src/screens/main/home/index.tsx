@@ -5,7 +5,7 @@ import { trackPostHogEvent } from '@/analytics/posthog';
 import { useTransferFeatureAvailability } from '@/features/transfer/hooks/useTransferFeatureAvailability';
 import { useKycGate } from '@/hooks/useKycGate';
 
-const HomeScreen = () => {
+const HomeScreen = ({ isPinLocked }: { isPinLocked: boolean }) => {
   const navigation = useNavigation<any>();
   const { transferEnabled, isLoading: isFeatureLoading } = useTransferFeatureAvailability();
 
@@ -28,6 +28,13 @@ const HomeScreen = () => {
 
   const goToBankAccounts = () => {
     navigation.navigate('BankAccounts');
+  };
+
+  const goToAddEmail = () => {
+    navigation.navigate('Settings', {
+      openEmailSettings: true,
+      emailVerificationSource: 'home',
+    });
   };
 
   const goToNotifications = () => {
@@ -73,6 +80,8 @@ const HomeScreen = () => {
       onPressBack={onPressBack}
       goToBankAccounts={goToBankAccounts}
       goToNotification={goToNotifications}
+      onAddEmail={goToAddEmail}
+      isPinLocked={isPinLocked}
       goToTransactionDetail={goToTransactionDetail}
       goToTransferDetail={goToTransferDetail}
     />

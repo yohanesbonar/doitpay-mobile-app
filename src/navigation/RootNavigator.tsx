@@ -63,6 +63,7 @@ import KycResultScreen from '@/screens/kyc/kycResult';
 import { useKycResultRedirect } from '@/hooks/useKycResultRedirect';
 import { KycRequiredSheet } from '@/features/kyc/kycGate/KycRequiredSheet';
 import { useKycGateStore } from '@/storage/useKycGateStore';
+import { EmailActionRequiredBottomSheet } from '@/components/molecules/EmailActionRequiredBottomSheet';
 import { useGetProfileMeQuery } from '@/features/user/hooks/useGetProfileMeQuery';
 import { KycPendingStatus } from '@/features/onboarding/kyc/KycPendingStatus';
 
@@ -70,12 +71,14 @@ const Stack = createNativeStackNavigator();
 
 interface RootNavigatorProps {
   navigationRef: React.RefObject<NavigationContainerRef<any>>;
+  isPinLocked?: boolean;
   onReady?: () => void;
   onStateChange?: () => void;
 }
 
 export default function RootNavigator({
   navigationRef,
+  isPinLocked = false,
   onReady,
   onStateChange,
 }: RootNavigatorProps) {
@@ -88,12 +91,14 @@ export default function RootNavigator({
   const kycGateStatus = useKycGateStore((state) => state.gateStatus);
   const kycGateEntryPoint = useKycGateStore((state) => state.gateEntryPoint);
   const closeKycGate = useKycGateStore((state) => state.closeGate);
+  const emailGateStatus = useKycGateStore((state) => state.emailGateStatus);
+  const closeEmailGate = useKycGateStore((state) => state.closeEmailGate);
   const pendingForgotPinRedirect = useAuthStore((state) => state.pendingForgotPinRedirect);
   const clearPendingForgotPinRedirect = useAuthStore(
     (state) => state.clearPendingForgotPinRedirect,
   );
-  const pendingKycRedirect = useAuthStore((state) => state.pendingKycRedirect);
-  const setPendingKycRedirect = useAuthStore((state) => state.setPendingKycRedirect);
+  const pendingHomeRedirect = useAuthStore((state) => state.pendingHomeRedirect);
+  const setPendingHomeRedirect = useAuthStore((state) => state.setPendingHomeRedirect);
 
   const {
     data: profileData,
@@ -142,37 +147,39 @@ export default function RootNavigator({
     clearPendingForgotPinRedirect,
   ]);
 
-  // Newly registered user who got an access token from pin-setup continues into KYC. Waits for the
-  // profile so it runs after the authed stack (MainTabs) has mounted; MainTabs stays underneath so
-  // back from KYC lands on home.
+  // Newly registered users with an access token finish onboarding at Home after their profile loads.
   useEffect(() => {
-    if (!isNavReady || !isAuthenticated || isProfileLoading || !pendingKycRedirect) return;
+    if (!isNavReady || !isAuthenticated || isProfileLoading || !pendingHomeRedirect) return;
     if (isPendingDeletion) {
-      setPendingKycRedirect(false);
+      setPendingHomeRedirect(false);
       return;
     }
 
     if (navigationRef.current?.isReady()) {
       navigationRef.current.reset({
-        index: 1,
-        routes: [{ name: 'MainTabs' }, { name: 'KycIntro', params: { flow: 'onboarding' } }],
+        index: 0,
+        routes: [{ name: 'MainTabs' }],
       });
-      setPendingKycRedirect(false);
+      setPendingHomeRedirect(false);
     }
   }, [
     isNavReady,
     isAuthenticated,
     isProfileLoading,
     isPendingDeletion,
-    pendingKycRedirect,
+    pendingHomeRedirect,
     navigationRef,
-    setPendingKycRedirect,
+    setPendingHomeRedirect,
   ]);
 
   useKycResultRedirect({
     navigationRef,
     enabled:
-      isNavReady && isAuthenticated && !isProfileLoading && !isPendingDeletion && !pendingKycRedirect,
+      isNavReady &&
+      isAuthenticated &&
+      !isProfileLoading &&
+      !isPendingDeletion &&
+      !pendingHomeRedirect,
     kycStatus: profileData?.data?.kycStatus,
     refetchProfile,
   });
@@ -216,7 +223,9 @@ export default function RootNavigator({
           </Stack.Screen>
         ) : (
           <Stack.Group>
-            <Stack.Screen name="MainTabs" component={MainTabNavigator} />
+            <Stack.Screen name="MainTabs">
+              {() => <MainTabNavigator isPinLocked={isPinLocked} />}
+            </Stack.Screen>
             <Stack.Screen name="BankList" component={BankList} />
             <Stack.Screen name="AddBankRecipient" component={AddBankRecipient} />
             <Stack.Screen name="TransferDetail" component={TransferDetail} />
@@ -295,6 +304,28 @@ export default function RootNavigator({
           onNavigate={(route) => {
             closeKycGate();
             navigationRef.current?.navigate(route);
+          }}
+        />
+      )}
+      {isAuthenticated && (
+        <EmailActionRequiredBottomSheet
+          emailStatus={emailGateStatus}
+          onClose={closeEmailGate}
+          onAddEmail={() => {
+            closeEmailGate();
+            navigationRef.current?.navigate('Settings', {
+              openEmailSettings: true,
+              emailVerificationSource: 'kycGate',
+              continueToKyc: true,
+            });
+          }}
+          onVerifyEmail={() => {
+            closeEmailGate();
+            navigationRef.current?.navigate('Settings', {
+              openEmailSettings: true,
+              emailVerificationSource: 'kycGate',
+              continueToKyc: true,
+            });
           }}
         />
       )}

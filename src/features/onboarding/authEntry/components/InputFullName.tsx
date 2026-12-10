@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { View, Text, TextInput, TouchableOpacity } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { useFormikContext } from 'formik';
@@ -8,7 +8,7 @@ import { useOccupationOptions } from '../../../../hooks/useOccupationQuery';
 
 interface InputFullNameProps {
   styles: any;
-  onPersonalDataChange: (data: { fullName: string; occupationId: string }) => void;
+  onPersonalDataChange: (data: { fullName: string; occupationId: string; email: string }) => void;
 }
 
 const InputFullName: React.FC<InputFullNameProps> = ({ styles, onPersonalDataChange }) => {
@@ -24,12 +24,13 @@ const InputFullName: React.FC<InputFullNameProps> = ({ styles, onPersonalDataCha
     value: String(item.id),
   }));
 
-  React.useEffect(() => {
+  useEffect(() => {
     onPersonalDataChange({
       fullName: values.fullName,
       occupationId: values.occupationId,
+      email: values.email,
     });
-  }, [onPersonalDataChange, values.fullName, values.occupationId]);
+  }, [onPersonalDataChange, values.fullName, values.occupationId, values.email]);
 
   return (
     <View style={{ flex: 1, marginHorizontal: 16 }}>
@@ -40,7 +41,11 @@ const InputFullName: React.FC<InputFullNameProps> = ({ styles, onPersonalDataCha
         <Text style={styles.label}>{t('authEntry.fullNameLabel')}</Text>
 
         <TextInput
-          style={[styles.inputText, errors.fullName && styles.inputError]}
+          style={[
+            styles.inputText,
+            errors.fullName && styles.inputError,
+            { backgroundColor: '#FFFFFF' },
+          ]}
           placeholder={t('authEntry.fullNamePlaceholder')}
           placeholderTextColor="#A9A9A9"
           autoCapitalize="words"
@@ -69,14 +74,14 @@ const InputFullName: React.FC<InputFullNameProps> = ({ styles, onPersonalDataCha
           disable={isLoading}
           maxHeight={300}
           placeholder={
-            isLoading
-              ? t('authEntry.loadingOccupation')
-              : t('authEntry.occupationPlaceholder')
+            isLoading ? t('authEntry.loadingOccupation') : t('authEntry.occupationPlaceholder')
           }
           onChange={(item) => setFieldValue('occupationId', item.value)}
         />
 
-        {errors.occupationId && <Text style={styles.errorText}>{errors.occupationId as string}</Text>}
+        {errors.occupationId && (
+          <Text style={styles.errorText}>{errors.occupationId as string}</Text>
+        )}
 
         {isError && (
           <View style={styles.occupationErrorRow}>
@@ -86,6 +91,26 @@ const InputFullName: React.FC<InputFullNameProps> = ({ styles, onPersonalDataCha
             </TouchableOpacity>
           </View>
         )}
+      </View>
+
+      <View style={styles.formWrapper}>
+        <Text style={styles.label}>{t('authEntry.emailLabel')}</Text>
+
+        <TextInput
+          style={[styles.inputText, errors.email && styles.inputError, { backgroundColor: '#FFF' }]}
+          placeholder={t('authEntry.emailPlaceholder')}
+          placeholderTextColor="#737373"
+          autoCapitalize="none"
+          autoCorrect={false}
+          keyboardType="email-address"
+          textContentType="emailAddress"
+          onChangeText={handleChange('email')}
+          onBlur={handleBlur('email')}
+          value={values.email}
+        />
+
+        {errors.email && <Text style={styles.errorText}>{errors.email as string}</Text>}
+        <Text style={styles.emailHint}>{t('authEntry.emailVerificationHint')}</Text>
       </View>
     </View>
   );
