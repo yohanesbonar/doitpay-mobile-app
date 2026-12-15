@@ -36,11 +36,11 @@
     "occupationPlaceholder": "Select occupation",
     "loadingOccupation": "Loading occupations...",
     "occupationLoadError": "Failed to load occupations.",
-    "emailLabel": "Email",
+    "emailLabel": "Email (Optional)",
     "emailPlaceholder": "name@example.com",
     "emailRequired": "Email is required",
     "emailInvalid": "Please enter a valid email address",
-    "emailVerificationHint": "Email is required to verify your identity. You can verify it after signing in.",
+    "emailVerificationHint": "You can add or verify email after signing in.",
     "retry": "Retry"
   },
   "settings": {

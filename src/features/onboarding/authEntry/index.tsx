@@ -293,8 +293,7 @@ export const AuthEntry = () => {
             return Boolean(
               domain && domain.includes('.') && domain.split('.').every((part) => part.length > 0),
             );
-          })
-          .required(t('authEntry.emailRequired')),
+          }),
       }),
     [t],
   );

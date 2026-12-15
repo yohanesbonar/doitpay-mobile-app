@@ -100,11 +100,11 @@
     "loadingOccupation": "Memuat pekerjaan...",
     "occupationLoadError": "Gagal memuat daftar pekerjaan.",
     "retry": "Coba lagi",
-    "emailLabel": "Email",
+    "emailLabel": "Email (Opsional)",
     "emailPlaceholder": "nama@contoh.com",
     "emailRequired": "Email wajib diisi",
     "emailInvalid": "Masukkan alamat email yang valid.",
-    "emailVerificationHint": "Email diperlukan untuk verifikasi identitas. Kamu bisa verifikasi email setelah masuk ke Beranda.",
+    "emailVerificationHint": "Kamu bisa menambahkan atau memverifikasi email setelah masuk ke Beranda.",
     "continue": "Lanjut"
   },
   "settings": {
