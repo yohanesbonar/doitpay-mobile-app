@@ -681,7 +681,7 @@ export const AuthEntry = () => {
           pin,
           fullName,
           occupationId,
-          email,
+          ...(email ? { email } : {}),
           continueAsNew: true,
           verifyToken: verificationToken,
         },

@@ -17,7 +17,7 @@ export interface RegisterPinSetupPayload {
   pin: string;
   fullName: string;
   occupationId: number;
-  email: string;
+  email?: string;
   continueAsNew: boolean;
   verifyToken: string;
   fcmToken?: string;
