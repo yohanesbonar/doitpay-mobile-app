@@ -12,6 +12,7 @@ import { useUpdateNotificationPreferenceMutation } from '@/features/notification
 import { NotifKey, NotificationPreference } from '@/features/notification/types';
 import { useTranslation } from 'react-i18next';
 import { useGetProfileMeQuery } from '@/features/user/hooks/useGetProfileMeQuery';
+import { KycStatus } from '@/features/onboarding/kyc/types';
 
 type EmailFlowEntryPoint = 'home' | 'bankList' | 'kycGate' | 'settings';
 
@@ -35,6 +36,7 @@ export const Settings = ({ navigation, route }: any) => {
   const { data: profileData } = useGetProfileMeQuery();
   const email = emailDraft ?? profileData?.data?.email ?? '';
   const isEmailVerified = profileData?.data?.isEmailVerified ?? false;
+  const shouldContinueToKyc = continueToKyc && profileData?.data?.kycStatus !== KycStatus.VERIFIED;
 
   useEffect(() => {
     if (!route?.params?.openEmailSettings) return;
@@ -209,7 +211,7 @@ export const Settings = ({ navigation, route }: any) => {
         <EmailVerificationFlow
           email={email}
           isVerified={isEmailVerified}
-          continueToKyc={continueToKyc}
+          continueToKyc={shouldContinueToKyc}
           onEmailChange={setEmailDraft}
           onBack={() => {
             if (emailFlowEntryPoint !== 'settings') {
@@ -219,7 +221,7 @@ export const Settings = ({ navigation, route }: any) => {
             setOpenEmailSettings(false);
           }}
           onDone={() => {
-            if (continueToKyc) {
+            if (shouldContinueToKyc) {
               navigation.replace('KycIntro');
               return;
             }
