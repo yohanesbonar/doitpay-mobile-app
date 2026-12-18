@@ -19,6 +19,7 @@ import { KycUnverifiedBanner } from '@/features/kyc/components/KycUnverifiedBann
 import DeviceInfo from 'react-native-device-info';
 import { LogoutConfirmationModal } from './components/LogoutConfirmationModal';
 import { useKycGate } from '@/hooks/useKycGate';
+import { useTabBarScrollHandler } from '@/navigation/TabBarScrollContext';
 
 export const Profile = () => {
   const appVersion = DeviceInfo.getVersion();
@@ -27,6 +28,7 @@ export const Profile = () => {
   const styles = createStyles(colors);
   const navigation = useNavigation<any>();
   const runWithKycGate = useKycGate('profile');
+  const handleTabBarScroll = useTabBarScrollHandler();
 
   const [isModalVisible, setIsModalVisible] = useState(false);
   const [isPullRefreshing, setIsPullRefreshing] = useState(false);
@@ -81,6 +83,8 @@ export const Profile = () => {
       />
       <ScrollView
         style={styles.container}
+        onScroll={handleTabBarScroll}
+        scrollEventThrottle={16}
         showsVerticalScrollIndicator={false}
         refreshControl={
           <RefreshControl refreshing={isPullRefreshing} onRefresh={handlePullRefresh} />

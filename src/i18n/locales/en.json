@@ -1,5 +1,13 @@
 {
   "hello": "Hello!",
+  "mainTabNav": {
+    "homepage": "Home",
+    "history": "History",
+    "transfer": "Transfer",
+    "beneficiary": "Beneficiaries",
+    "profile": "Profile",
+    "expandNavigation": "Expand navigation"
+  },
   "home": {
     "welcome": "Welcome to Doitpay!",
     "changeTheme": "Change Theme",

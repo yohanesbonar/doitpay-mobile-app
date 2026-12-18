@@ -212,7 +212,8 @@
     "history": "Riwayat",
     "transfer": "Transfer",
     "beneficiary": "Penerima",
-    "profile": "Profil"
+    "profile": "Profil",
+    "expandNavigation": "Perbesar navigasi"
   },
   "completeAccountPopup": {
     "title": "Lengkapi Rekening Bank Kamu",

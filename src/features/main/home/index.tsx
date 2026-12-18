@@ -30,6 +30,7 @@ import LogoDoitpay from '@/assets/icons/ic-logo.svg';
 import EmptyHomeIcon from '@/assets/icons/ic-empty-home.svg';
 import { trackPostHogEvent } from '@/analytics/posthog';
 import { useKycGateStore } from '@/storage/useKycGateStore';
+import { useTabBarScrollHandler } from '@/navigation/TabBarScrollContext';
 
 interface HomeViewProps {
   goToSearchAccount: () => void;
@@ -51,6 +52,7 @@ export const HomeView = (props: HomeViewProps) => {
   const { colors } = useTheme();
   const styles = createStyles(colors);
   const { t } = useTranslation();
+  const handleTabBarScroll = useTabBarScrollHandler();
 
   const [isAccountSheetMounted, setIsAccountSheetMounted] = useState(false);
   const [isPullRefreshing, setIsPullRefreshing] = useState(false);
@@ -173,6 +175,8 @@ export const HomeView = (props: HomeViewProps) => {
         <ScrollView
           style={{ flex: 1 }}
           contentContainerStyle={{ paddingBottom: 30 }}
+          onScroll={handleTabBarScroll}
+          scrollEventThrottle={16}
           showsVerticalScrollIndicator={false}
           refreshControl={
             <RefreshControl refreshing={isPullRefreshing} onRefresh={handlePullRefresh} />

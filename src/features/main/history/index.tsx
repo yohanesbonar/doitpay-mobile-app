@@ -28,6 +28,7 @@ import { GetTransactionsQueries } from '@/features/transaction/types';
 import { useGetTransactionsQuery } from '@/features/transaction/hooks/useGetTransactionHistoriesQuery';
 import { format } from 'date-fns';
 import { id } from 'date-fns/locale';
+import { useTabBarScrollHandler } from '@/navigation/TabBarScrollContext';
 
 const monthsLabel = [
   'Januari',
@@ -93,6 +94,7 @@ export const History: FC<HistoryProps> = ({ navigateToDetail }) => {
   const styles = createStyles(colors);
   const navigation = useNavigation<any>();
   const { t } = useTranslation();
+  const handleTabBarScroll = useTabBarScrollHandler();
 
   const [searchQuery, setSearchQuery] = useState('');
   const debouncedSearch = useDebounce(searchQuery);
@@ -240,8 +242,7 @@ export const History: FC<HistoryProps> = ({ navigateToDetail }) => {
                     type: item.type,
                     status: item.status,
                   })
-                }
-              >
+                }>
                 <HistoryItem item={item} />
               </Pressable>
             )}
@@ -254,6 +255,8 @@ export const History: FC<HistoryProps> = ({ navigateToDetail }) => {
               backgroundColor: transactions.length > 0 ? colors.pageBackground : '#FFF',
             }}
             stickySectionHeadersEnabled={false}
+            onScroll={handleTabBarScroll}
+            scrollEventThrottle={16}
             showsVerticalScrollIndicator={false}
             refreshing={isPullRefreshing}
             onRefresh={handlePullRefresh}

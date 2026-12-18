@@ -12,6 +12,7 @@ import { useUpdateBeneficieryMutation } from './hooks/useUpdateBeneficieryMutati
 import { BeneficiaryListSkeleton } from './components/BeneficiaryItemSkeleton';
 import { useDebounce } from '@/utils/hooks/useDebounce';
 import { Beneficiary as BeneficiaryType } from './types';
+import { useTabBarScrollHandler } from '@/navigation/TabBarScrollContext';
 
 const BeneficiaryItemRow = ({
   item,
@@ -40,6 +41,7 @@ export const Beneficiary: FC<BeneficiaryProps> = ({ goToTransferDetail, goToNoti
   const { colors } = useTheme();
   const styles = createStyles(colors);
   const { t } = useTranslation();
+  const handleTabBarScroll = useTabBarScrollHandler();
 
   const [searchQuery, setSearchQuery] = useState<string>('');
   const debouncedSearch = useDebounce(searchQuery);
@@ -122,6 +124,8 @@ export const Beneficiary: FC<BeneficiaryProps> = ({ goToTransferDetail, goToNoti
                 paddingTop: parsedBeneficiaries.length > 0 ? 12 : 0,
               },
             ]}
+            onScroll={handleTabBarScroll}
+            scrollEventThrottle={16}
             showsVerticalScrollIndicator={false}
             refreshing={isRefetching}
             onRefresh={refetch}
