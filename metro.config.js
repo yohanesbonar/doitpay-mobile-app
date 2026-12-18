@@ -1,3 +1,4 @@
+const { withStorybook } = require('@storybook/react-native/metro/withStorybook');
 const { getDefaultConfig, mergeConfig } = require('@react-native/metro-config');
 const { withNativeWind } = require('nativewind/metro');
 
@@ -18,4 +19,7 @@ const svgConfig = {
 
 const finalConfig = mergeConfig(defaultConfig, svgConfig);
 
-module.exports = withNativeWind(finalConfig, { input: './global.css' });
+module.exports = withStorybook(withNativeWind(finalConfig, { input: './global.css' }), {
+  enabled: process.env.STORYBOOK_ENABLED === 'true',
+  liteMode: true,
+});

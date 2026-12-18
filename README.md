@@ -47,6 +47,9 @@ APP_NAME=...
 # Start Metro bundler
 yarn start
 
+# Start the React Native Storybook bundler
+yarn storybook
+
 # Run on Android (staging)
 yarn android-staging
 
@@ -62,6 +65,20 @@ yarn ios-staging
 # Run on iOS (production)
 yarn ios-production
 ```
+
+### Component development with Storybook
+
+Storybook is available inside staging builds from the shake-to-open debug menu, alongside Network Logger when it is enabled. It is included only in staging bundles; production builds keep the regular app bundle. It includes stories for `Button`, `Input`, `TextField`, and `SizedBox`, with preview pages showing each component's description and canvas. Keep component stories under `src/components/atoms/`.
+
+The on-device Storybook UI uses a native story list and controls panel, so its outer layout differs from Storybook's browser documentation layout.
+
+```bash
+# Run staging with Storybook enabled on Android or iOS
+yarn storybook:android
+yarn storybook:ios
+```
+
+To build a staging APK or iOS archive with Storybook included, use `yarn build:android-staging` or `yarn archive:ios-staging`. Production build commands do not enable Storybook.
 
 > To use a different simulator, edit the `--simulator` flag in the `ios-staging` / `ios-production` scripts in `package.json`.
 

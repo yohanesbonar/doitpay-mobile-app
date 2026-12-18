@@ -1,11 +1,11 @@
 import React from 'react';
 import { TouchableOpacity, Text } from 'react-native';
-import { ButtonStyles } from './styles';
-import { ButtonProps } from './types';
-import { useTheme } from '../../theme/ThemeProvider.tsx';
+import { ButtonStyles } from './ButtonBase.styles';
+import { ButtonProps } from './ButtonBase.types';
+import { useTheme } from '../../../theme/ThemeProvider.tsx';
 import Icon from 'react-native-vector-icons/Ionicons';
-import Metrics from '../../theme/metrics.ts';
-import SizedBox from '../SizedBox';
+import Metrics from '../../../theme/metrics.ts';
+import SizedBox from '../../SizedBox';
 
 const Button = ({
   title,

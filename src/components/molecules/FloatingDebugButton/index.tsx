@@ -5,6 +5,7 @@ import {
   Pressable,
   StyleSheet,
   Text,
+  View,
   useWindowDimensions,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -16,13 +17,19 @@ const BOTTOM_BAR_PROTECTED_HEIGHT = 90;
 
 type FloatingDebugButtonProps = {
   visible: boolean;
-  onPress: () => void;
+  showLogger: boolean;
+  showStorybook: boolean;
+  onPressLogger: () => void;
+  onPressStorybook: () => void;
   onLongPress: () => void;
 };
 
 export default function FloatingDebugButton({
   visible,
-  onPress,
+  showLogger,
+  showStorybook,
+  onPressLogger,
+  onPressStorybook,
   onLongPress,
 }: FloatingDebugButtonProps) {
   const { width: windowWidth, height: windowHeight } = useWindowDimensions();
@@ -100,8 +107,7 @@ export default function FloatingDebugButton({
         const buttonWidth = buttonSizeRef.current.width;
         const currentPosition = positionRef.current;
         const maxX = Math.max(EDGE_INSET, width - buttonWidth - EDGE_INSET);
-        const snapX =
-          currentPosition.x + buttonWidth / 2 < width / 2 ? EDGE_INSET : maxX;
+        const snapX = currentPosition.x + buttonWidth / 2 < width / 2 ? EDGE_INSET : maxX;
         const snapY = clampPosition(currentPosition.x, currentPosition.y).y;
 
         positionRef.current = { x: snapX, y: snapY };
@@ -128,7 +134,7 @@ export default function FloatingDebugButton({
     updatePosition(positionRef.current.x, positionRef.current.y);
   }, [windowWidth, windowHeight, safeAreaInsets.top, safeAreaInsets.bottom]);
 
-  if (!visible) return null;
+  if (!visible || (!showLogger && !showStorybook)) return null;
 
   return (
     <Animated.View
@@ -139,22 +145,33 @@ export default function FloatingDebugButton({
 
         if (!hasMeasuredButtonRef.current) {
           hasMeasuredButtonRef.current = true;
-          updatePosition(
-            windowSizeRef.current.width - width - EDGE_INSET,
-            positionRef.current.y,
-          );
+          updatePosition(windowSizeRef.current.width - width - EDGE_INSET, positionRef.current.y);
           return;
         }
 
         updatePosition(positionRef.current.x, positionRef.current.y);
       }}
       style={[styles.position, { left, top }]}>
-      <Pressable
-        style={styles.button}
-        onPress={onPress}
-        onLongPress={onLongPress}>
-        <Text style={styles.buttonText}>🌐 Log</Text>
-      </Pressable>
+      <View style={styles.actions}>
+        {showLogger && (
+          <Pressable
+            accessibilityRole="button"
+            style={[styles.button, styles.loggerButton]}
+            onPress={onPressLogger}
+            onLongPress={onLongPress}>
+            <Text style={styles.buttonText}>Logger</Text>
+          </Pressable>
+        )}
+        {showStorybook && (
+          <Pressable
+            accessibilityRole="button"
+            style={[styles.button, styles.storybookButton]}
+            onPress={onPressStorybook}
+            onLongPress={onLongPress}>
+            <Text style={styles.buttonText}>Storybook</Text>
+          </Pressable>
+        )}
+      </View>
     </Animated.View>
   );
 }
@@ -164,8 +181,11 @@ const styles = StyleSheet.create({
     position: 'absolute',
     zIndex: 99999,
   },
+  actions: {
+    flexDirection: 'row',
+    gap: 8,
+  },
   button: {
-    backgroundColor: '#007AFF',
     paddingVertical: 10,
     paddingHorizontal: 14,
     borderRadius: 20,
@@ -174,6 +194,12 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.3,
     shadowRadius: 3,
+  },
+  loggerButton: {
+    backgroundColor: '#007AFF',
+  },
+  storybookButton: {
+    backgroundColor: '#5856D6',
   },
   buttonText: {
     color: '#FFFFFF',

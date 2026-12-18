@@ -9,6 +9,8 @@ import {
   Alert,
   Linking,
   LogBox,
+  NativeModules,
+  Platform,
 } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -57,6 +59,7 @@ import { updateAppApi } from '@/api/updateApp';
 import { PostHogProvider } from 'posthog-react-native';
 import { posthogClient, trackScreenView } from './src/analytics/posthog';
 import DeviceInfo from 'react-native-device-info';
+import StorybookUI from './.rnstorybook';
 
 // Start i18n
 initI18next();
@@ -71,6 +74,7 @@ const performanceInstance = getPerformance();
 const crashlyticsInstance = getCrashlytics();
 
 const appEnvironment = Config.ENV?.trim().toLowerCase() === 'production' ? 'production' : 'staging';
+const isStorybookAvailable = appEnvironment === 'staging';
 if (__DEV__) {
   console.log('ENV :', appEnvironment);
 }
@@ -111,10 +115,13 @@ const App = () => {
   const [isInternetConnected, setIsInternetConnected] = useState<boolean>(true);
 
   const [loggerVisible, setLoggerVisible] = useState<boolean>(false);
+  const [storybookVisible, setStorybookVisible] = useState<boolean>(false);
   const [isButtonVisible, setIsButtonVisible] = useState<boolean>(false);
   const [isUpdateAppSheetVisible, setIsUpdateAppSheetVisible] = useState<boolean>(false);
   const [updateAppData, setUpdateAppData] = useState<UpdateAppData | undefined>(undefined);
   const isLoggerEnabled = String(Config.ENABLE_NETWORK_LOGGER) === 'true';
+  const isDebugMenuEnabled = isLoggerEnabled || isStorybookAvailable;
+  const isIosStagingDebug = __DEV__ && Platform.OS === 'ios' && isStorybookAvailable;
 
   const routeNameRef = useRef<string | undefined>(undefined);
   const traceRef = useRef<any>(null);
@@ -165,7 +172,14 @@ const App = () => {
   }, []);
 
   useEffect(() => {
-    if (!isLoggerEnabled) return;
+    if (!isIosStagingDebug) return;
+
+    // The native dev menu and RNShake listen to the same shake notification.
+    NativeModules.DevSettings.setIsShakeToShowDevMenuEnabled(false);
+  }, [isIosStagingDebug]);
+
+  useEffect(() => {
+    if (!isDebugMenuEnabled) return;
 
     const subscription = RNShake.addListener(() => {
       setIsButtonVisible(true);
@@ -174,7 +188,7 @@ const App = () => {
     return () => {
       subscription.remove();
     };
-  }, [isLoggerEnabled]);
+  }, [isDebugMenuEnabled]);
 
   useEffect(() => {
     try {
@@ -334,13 +348,16 @@ const App = () => {
                 </View>
               )}
               <Toast config={toastConfig} position="bottom" />
-              {isLoggerEnabled && (
+              {isDebugMenuEnabled && (
                 <FloatingDebugButton
                   visible={isButtonVisible}
-                  onPress={() => setLoggerVisible(true)}
+                  showLogger={isLoggerEnabled}
+                  showStorybook={isStorybookAvailable}
+                  onPressLogger={() => setLoggerVisible(true)}
+                  onPressStorybook={() => setStorybookVisible(true)}
                   onLongPress={() => {
                     setIsButtonVisible(false);
-                    Alert.alert('Tombol log disembunyikan. Shake kembali untuk memunculkan.');
+                    Alert.alert('Menu debug disembunyikan. Shake kembali untuk memunculkan.');
                   }}
                 />
               )}
@@ -359,6 +376,22 @@ const App = () => {
                     />
                   </View>
                   <NetworkLogger theme="dark" />
+                </View>
+              </Modal>
+              <Modal
+                animationType="slide"
+                presentationStyle="fullScreen"
+                visible={storybookVisible}
+                onRequestClose={() => setStorybookVisible(false)}>
+                <View style={styles.storybookModal}>
+                  <View style={styles.storybookHeader}>
+                    <Pressable
+                      accessibilityRole="button"
+                      onPress={() => setStorybookVisible(false)}>
+                      <Text style={styles.storybookCloseText}>Close Storybook</Text>
+                    </Pressable>
+                  </View>
+                  <StorybookUI />
                 </View>
               </Modal>
               <UpdateAppBottomSheet
@@ -425,6 +458,22 @@ const styles = StyleSheet.create({
     paddingTop: 60,
     paddingBottom: 10,
     paddingHorizontal: 10,
+  },
+  storybookModal: {
+    flex: 1,
+  },
+  storybookHeader: {
+    alignItems: 'flex-end',
+    borderBottomColor: '#D1D5DB',
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    justifyContent: 'center',
+    paddingHorizontal: 16,
+    height: 48,
+  },
+  storybookCloseText: {
+    color: '#007AFF',
+    fontSize: 16,
+    fontWeight: '600',
   },
 });
 

@@ -28,7 +28,7 @@ const styles = (colors: any, multiline: boolean) => {
     },
     description: {
       paddingLeft: Metrics.scale(29),
-      color: colors.title,
+      color: colors.description,
       fontFamily: Typography.REGULAR,
       marginTop: Metrics.verticalScale(12),
       fontSize: Metrics.scale(12),
